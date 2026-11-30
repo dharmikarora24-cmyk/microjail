@@ -1,0 +1,288 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-27T12:00:00Z",
+  "host": {
+    "hostname": "kali",
+    "kernel": "6.19.0-kali1-amd64",
+    "cgroup": "v2"
+  },
+  "jails": [
+    {
+      "id": "mj-4f1a",
+      "command": "/usr/bin/stress-ng --vm 1 --vm-bytes 400M --vm-keep",
+      "hostname": "memhog",
+      "status": "running",
+      "started_at": "2026-11-27T11:59:33Z",
+      "uptime_sec": 27,
+      "host_pid": 41873,
+      "ip": "10.200.1.2",
+      "limits": {
+        "memory_bytes": 268435456,
+        "cpu_percent": 50,
+        "pids": 64
+      },
+      "usage": {
+        "memory_bytes": 248302796,
+        "memory_peak_bytes": 248302796,
+        "cpu_percent": 38.4,
+        "pids": 1
+      },
+      "events": {
+        "oom_kill": 0,
+        "cpu_nr_throttled": 0,
+        "cpu_throttled_usec": 0,
+        "pids_max_hits": 0
+      }
+    },
+    {
+      "id": "mj-9c2e",
+      "command": "/usr/bin/python3 -c 'while True: pass'",
+      "hostname": "cpuhog",
+      "status": "running",
+      "started_at": "2026-11-27T11:54:48Z",
+      "uptime_sec": 312,
+      "host_pid": 41120,
+      "ip": "10.200.1.3",
+      "limits": {
+        "memory_bytes": 268435456,
+        "cpu_percent": 50,
+        "pids": 64
+      },
+      "usage": {
+        "memory_bytes": 9856614,
+        "memory_peak_bytes": 10380902,
+        "cpu_percent": 49.6,
+        "pids": 1
+      },
+      "events": {
+        "oom_kill": 0,
+        "cpu_nr_throttled": 3120,
+        "cpu_throttled_usec": 156004211,
+        "pids_max_hits": 0
+      }
+    },
+    {
+      "id": "mj-b710",
+      "command": "/bin/sh /tests/fork_flood.sh",
+      "hostname": "forkflood",
+      "status": "running",
+      "started_at": "2026-11-27T11:58:56Z",
+      "uptime_sec": 64,
+      "host_pid": 42011,
+      "ip": "10.200.1.4",
+      "limits": {
+        "memory_bytes": 268435456,
+        "cpu_percent": 50,
+        "pids": 64
+      },
+      "usage": {
+        "memory_bytes": 102026444,
+        "memory_peak_bytes": 106115891,
+        "cpu_percent": 50.0,
+        "pids": 64
+      },
+      "events": {
+        "oom_kill": 0,
+        "cpu_nr_throttled": 611,
+        "cpu_throttled_usec": 30552187,
+        "pids_max_hits": 1312
+      }
+    },
+    {
+      "id": "mj-2d08",
+      "command": "/usr/bin/stress-ng --vm 1 --vm-bytes 400M --vm-keep",
+      "hostname": "memhog-old",
+      "status": "killed",
+      "started_at": "2026-11-27T11:59:29Z",
+      "uptime_sec": 31,
+      "host_pid": 40227,
+      "ip": "10.200.1.5",
+      "limits": {
+        "memory_bytes": 268435456,
+        "cpu_percent": 50,
+        "pids": 64
+      },
+      "usage": {
+        "memory_bytes": 0,
+        "memory_peak_bytes": 268435456,
+        "cpu_percent": 0.0,
+        "pids": 0
+      },
+      "events": {
+        "oom_kill": 1,
+        "cpu_nr_throttled": 0,
+        "cpu_throttled_usec": 0,
+        "pids_max_hits": 0
+      }
+    },
+    {
+      "id": "mj-e5c3",
+      "command": "/bin/sh",
+      "hostname": "shell",
+      "status": "running",
+      "started_at": "2026-11-27T11:29:13Z",
+      "uptime_sec": 1847,
+      "host_pid": 39904,
+      "ip": "",
+      "limits": {
+        "memory_bytes": 268435456,
+        "cpu_percent": 50,
+        "pids": 64
+      },
+      "usage": {
+        "memory_bytes": 2202009,
+        "memory_peak_bytes": 3565158,
+        "cpu_percent": 0.3,
+        "pids": 2
+      },
+      "events": {
+        "oom_kill": 0,
+        "cpu_nr_throttled": 0,
+        "cpu_throttled_usec": 0,
+        "pids_max_hits": 0
+      }
+    },
+    {
+      "id": "mj-71aa",
+      "command": "/bin/sh -c 'echo \"<b>hi</b>\" > /tmp/out'",
+      "hostname": "oneshot",
+      "status": "exited",
+      "started_at": "2026-11-27T11:59:59Z",
+      "uptime_sec": 1,
+      "host_pid": 39650,
+      "ip": "10.200.1.6",
+      "limits": {
+        "memory_bytes": 268435456,
+        "cpu_percent": 50,
+        "pids": 64
+      },
+      "usage": {
+        "memory_bytes": 0,
+        "memory_peak_bytes": 1258291,
+        "cpu_percent": 0.0,
+        "pids": 0
+      },
+      "events": {
+        "oom_kill": 0,
+        "cpu_nr_throttled": 0,
+        "cpu_throttled_usec": 0,
+        "pids_max_hits": 0
+      }
+    },
+    {
+      "id": "mj-c4d5",
+      "command": "/usr/sbin/nginx -g 'daemon off;'",
+      "hostname": "web",
+      "status": "running",
+      "started_at": "2026-11-27T11:00:00Z",
+      "uptime_sec": 3600,
+      "host_pid": 38800,
+      "ip": "10.200.1.7",
+      "limits": {
+        "memory_bytes": 268435456,
+        "cpu_percent": 50,
+        "pids": 64
+      },
+      "usage": {
+        "memory_bytes": 19503513,
+        "memory_peak_bytes": 23068672,
+        "cpu_percent": 3.9,
+        "pids": 5
+      },
+      "events": {
+        "oom_kill": 0,
+        "cpu_nr_throttled": 0,
+        "cpu_throttled_usec": 0,
+        "pids_max_hits": 0
+      }
+    },
+    {
+      "id": "mj-a9e0",
+      "command": "/usr/bin/redis-server --port 6379",
+      "hostname": "cache",
+      "status": "running",
+      "started_at": "2026-11-27T11:10:50Z",
+      "uptime_sec": 2950,
+      "host_pid": 38911,
+      "ip": "10.200.1.8",
+      "limits": {
+        "memory_bytes": 268435456,
+        "cpu_percent": 50,
+        "pids": 64
+      },
+      "usage": {
+        "memory_bytes": 43201331,
+        "memory_peak_bytes": 46976204,
+        "cpu_percent": 1.7,
+        "pids": 4
+      },
+      "events": {
+        "oom_kill": 0,
+        "cpu_nr_throttled": 0,
+        "cpu_throttled_usec": 0,
+        "pids_max_hits": 0
+      }
+    },
+    {
+      "id": "mj-f001",
+      "command": "/usr/bin/ping -c 1000 1.1.1.1",
+      "hostname": "pinger",
+      "status": "running",
+      "started_at": "2026-11-27T11:53:20Z",
+      "uptime_sec": 400,
+      "host_pid": 39020,
+      "ip": "10.200.1.9",
+      "limits": {
+        "memory_bytes": 268435456,
+        "cpu_percent": 50,
+        "pids": 64
+      },
+      "usage": {
+        "memory_bytes": 1468006,
+        "memory_peak_bytes": 1677721,
+        "cpu_percent": 0.4,
+        "pids": 1
+      },
+      "events": {
+        "oom_kill": 0,
+        "cpu_nr_throttled": 0,
+        "cpu_throttled_usec": 0,
+        "pids_max_hits": 0
+      }
+    }
+  ],
+  "tests": [
+    {
+      "name": "PID namespace: jail sees itself as PID 1",
+      "result": "PASS"
+    },
+    {
+      "name": "chroot: host files are not visible",
+      "result": "PASS"
+    },
+    {
+      "name": "UTS namespace: jail has its own hostname",
+      "result": "PASS"
+    },
+    {
+      "name": "Memory limit: kernel OOM-kills at 256 MB",
+      "result": "PASS"
+    },
+    {
+      "name": "CPU limit: throttled at 50% of one core",
+      "result": "PASS"
+    },
+    {
+      "name": "PID limit: new processes blocked at 64",
+      "result": "FAIL"
+    },
+    {
+      "name": "Network: veth + NAT reaches the outside",
+      "result": "PASS"
+    },
+    {
+      "name": "Cleanup: cgroup, veth and mounts removed",
+      "result": "PENDING"
+    }
+  ]
+}

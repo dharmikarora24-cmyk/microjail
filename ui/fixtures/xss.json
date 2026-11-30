@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-27T12:00:00Z",
+  "host": {
+    "hostname": "kali",
+    "kernel": "6.19.0-kali1-amd64",
+    "cgroup": "v2"
+  },
+  "jails": [
+    {
+      "id": "mj-x55",
+      "command": "<img src=x onerror=alert(1)><script>alert('xss')</script>",
+      "hostname": "<b>pwned</b>",
+      "status": "running",
+      "started_at": "2026-11-27T11:59:50Z",
+      "uptime_sec": 10,
+      "host_pid": 41000,
+      "ip": "\"><svg onload=alert(2)>",
+      "limits": {
+        "memory_bytes": 268435456,
+        "cpu_percent": 50,
+        "pids": 64
+      },
+      "usage": {
+        "memory_bytes": 20971520,
+        "memory_peak_bytes": 20971520,
+        "cpu_percent": 5.0,
+        "pids": 1
+      },
+      "events": {
+        "oom_kill": 0,
+        "cpu_nr_throttled": 0,
+        "cpu_throttled_usec": 0,
+        "pids_max_hits": 0
+      }
+    }
+  ],
+  "tests": [
+    {
+      "name": "<script>alert('test name')</script>",
+      "result": "PASS"
+    }
+  ]
+}

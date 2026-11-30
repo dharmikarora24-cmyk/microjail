@@ -1,0 +1,98 @@
+/* =========================================================================
+   MicroJail design tokens.
+   Every colour in the app (CSS and 3D) comes from this file. The 3D layer
+   reads these custom properties at runtime, so a re-theme is a one-file edit.
+   ========================================================================= */
+
+@font-face { font-family: "Plex Sans"; src: url("../fonts/ibm-plex-sans-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Plex Sans"; src: url("../fonts/ibm-plex-sans-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+@font-face { font-family: "Plex Sans"; src: url("../fonts/ibm-plex-sans-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Plex Condensed"; src: url("../fonts/ibm-plex-sans-condensed-latin-600-normal.woff2") format("woff2"); font-weight: 600; font-display: swap; }
+@font-face { font-family: "Plex Condensed"; src: url("../fonts/ibm-plex-sans-condensed-latin-700-normal.woff2") format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: "MJ Stencil"; src: url("../fonts/big-shoulders-stencil-display-latin-900-normal.woff2") format("woff2"); font-weight: 900; font-display: swap; }
+@font-face { font-family: "Plex Mono"; src: url("../fonts/ibm-plex-mono-latin-400-normal.woff2") format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Plex Mono"; src: url("../fonts/ibm-plex-mono-latin-500-normal.woff2") format("woff2"); font-weight: 500; font-display: swap; }
+
+:root,
+:root[data-theme="dark"] {
+  /* Surfaces: a cool ink-blue "lab at night", opaque so projectors don't wash it out */
+  --void: #0a121b;
+  --surface: #0f1a26;
+  --surface-2: #162434;
+  --hairline: #253a51;
+  --ink: #e6eef5;
+  --ink-dim: #93a7bc;
+
+  /* Signals: each colour means exactly one thing */
+  --life: #46e0ec;     /* contained, alive, within limits */
+  --warn: #ffb020;     /* above 70% of a limit */
+  --kill: #ff4252;     /* above 90%, or the kernel acting */
+  --pass: #3ddc97;     /* test passed */
+  --demo: #b39dff;     /* demo data, never live */
+
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 18px 40px -24px rgba(0, 0, 0, 0.7);
+  color-scheme: dark;
+}
+
+:root[data-theme="light"] {
+  /* "Clinical lab": cool paper, never cream */
+  --void: #e9eef3;
+  --surface: #ffffff;
+  --surface-2: #e1e8ef;
+  --hairline: #bfccd8;
+  --ink: #0b1622;
+  --ink-dim: #4b5f73;
+
+  --life: #08818d;
+  --warn: #a86400;
+  --kill: #cf1029;
+  --pass: #0b7f50;
+  --demo: #6550d0;
+
+  --shadow: 0 1px 0 rgba(255, 255, 255, 0.8) inset, 0 16px 34px -26px rgba(11, 22, 34, 0.45);
+  color-scheme: light;
+}
+
+:root {
+  /* Type: Plex for an engineering voice; Condensed for big live numbers; Mono only for machine values */
+  --font-sans: "Plex Sans", system-ui, sans-serif;
+  --font-cond: "Plex Condensed", "Plex Sans", system-ui, sans-serif;
+  --font-mono: "Plex Mono", ui-monospace, monospace;
+
+  /* Global scale: presentation mode raises it. All sizes below derive from it. */
+  --scale: 1;
+  --step--1: calc(clamp(0.78rem, 0.74rem + 0.18vw, 0.86rem) * var(--scale));
+  --step-0: calc(clamp(0.92rem, 0.88rem + 0.22vw, 1.04rem) * var(--scale));
+  --step-1: calc(clamp(1.1rem, 1.02rem + 0.38vw, 1.3rem) * var(--scale));
+  --step-2: calc(clamp(1.35rem, 1.2rem + 0.7vw, 1.75rem) * var(--scale));
+  --step-3: calc(clamp(1.8rem, 1.5rem + 1.4vw, 2.6rem) * var(--scale));
+  --step-4: calc(clamp(2.4rem, 1.8rem + 2.8vw, 4.2rem) * var(--scale));
+  --step-5: calc(clamp(3rem, 2rem + 4.6vw, 6.6rem) * var(--scale));
+
+  /* Space: 4/8 rhythm, fluid at the larger end */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: calc(clamp(20px, 1.2rem + 0.6vw, 28px) * var(--scale));
+  --s-6: calc(clamp(28px, 1.6rem + 1.2vw, 44px) * var(--scale));
+  --s-7: calc(clamp(40px, 2rem + 2.4vw, 72px) * var(--scale));
+
+  /* Shape: hierarchy, not one radius everywhere */
+  --r-card: 16px;
+  --r-chip: 8px;
+  --r-pill: 999px;
+
+  /* Motion */
+  --dur-1: 120ms;
+  --dur-2: 240ms;
+  --dur-3: 480ms;
+  --dur-4: 900ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --ease-in: cubic-bezier(0.6, 0, 0.8, 0.2);
+
+  --page-max: 1680px;
+  --header-h: calc(64px * var(--scale));
+}
+
+:root.present { --scale: 1.3; }

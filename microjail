@@ -1,0 +1,347 @@
+#!/bin/bash
+set -u
+HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+ROOTFS="$HERE/rootfs"
+CGROOT="${MJ_CGROOT:-/sys/fs/cgroup}"
+RUNDIR="${MJ_RUNDIR:-/run/microjail}"
+NET="10.200.1"
+
+log() { echo "[microjail] $*" >&2; }
+die() { echo "microjail: $*" >&2; exit 1; }
+is_number() { case "${1:-}" in ''|*[!0-9]*) return 1;; esac; }
+need_root() { [ "$EUID" -eq 0 ] || die "run as root: sudo ./microjail $1"; }
+
+usage() {
+  cat <<'USAGE'
+MicroJail - a container engine built from raw Linux features
+
+usage:
+  sudo ./microjail run [--mem 256M] [--cpu 50] [--pids 64] [--hostname NAME] [-- command ...]
+  ./microjail list
+  ./microjail stats [--json] [--watch] [--out FILE]
+  sudo ./microjail clean
+  ./microjail help
+USAGE
+}
+
+parse_size() {
+  local n u
+  n="${1%[KkMmGg]}"
+  u="${1#"$n"}"
+  case "$n" in ''|*[!0-9]*) return 1;; esac
+  case "$u" in
+    [Kk]) echo $((n*1024));;
+    [Mm]) echo $((n*1048576));;
+    [Gg]) echo $((n*1073741824));;
+    '') echo "$n";;
+    *) return 1;;
+  esac
+}
+
+teardown() {
+  local id=$1 vh="vh$1" i
+  ip netns del "mj-$id" 2>/dev/null
+  ip link del "$vh" 2>/dev/null
+  iptables -t nat -D POSTROUTING -s $NET.0/24 ! -o "$vh" -j MASQUERADE 2>/dev/null
+  iptables -D FORWARD -i "$vh" -j ACCEPT 2>/dev/null
+  iptables -D FORWARD -o "$vh" -m state --state ESTABLISHED,RELATED -j ACCEPT 2>/dev/null
+  rm -f "$RUNDIR/$id.info" "$RUNDIR/$id.pid"
+  if [ -d "$CGROOT/microjail-$id" ]; then
+    for i in 1 2 3 4 5; do rmdir "$CGROOT/microjail-$id" 2>/dev/null && break; sleep 0.2; done
+  fi
+}
+
+cmd_run() {
+  need_root "run -- /bin/sh"
+  [ "$(stat -fc %T "$CGROOT")" = cgroup2fs ] || die "cgroups v2 is required"
+  [ -x "$ROOTFS/bin/busybox" ] || die "rootfs not found at $ROOTFS"
+  local MEM=268435456 CPUPCT=50 PIDS=64 HOSTN="microjail-box"
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --mem)      MEM=$(parse_size "${2:-}") || die "bad --mem value (example: 256M)"; shift 2;;
+      --cpu)      is_number "${2:-}" || die "--cpu needs a number from 1 to 100"
+                  [ "$2" -ge 1 ] && [ "$2" -le 100 ] || die "--cpu must be from 1 to 100"
+                  CPUPCT=$2; shift 2;;
+      --pids)     is_number "${2:-}" || die "--pids needs a number"
+                  [ "$2" -ge 2 ] || die "--pids must be at least 2"
+                  PIDS=$2; shift 2;;
+      --hostname) [ -n "${2:-}" ] || die "--hostname needs a name"; HOSTN=$2; shift 2;;
+      --)         shift; break;;
+      -*)         die "unknown option: $1";;
+      *)          break;;
+    esac
+  done
+  [ $# -eq 0 ] && set -- /bin/sh
+  [ "$MEM" -ge 4194304 ] || die "--mem must be at least 4M"
+  ID=$$
+  CG="$CGROOT/microjail-$ID"
+  local NS="mj-$ID" VH="vh$ID" VJ="vj$ID" CPU="$((CPUPCT * 1000)) 100000"
+  OLD_FWD=$(cat /proc/sys/net/ipv4/ip_forward)
+  cleanup() {
+    log "cleaning up..."
+    snapshot_finished "$ID"
+    teardown "$ID"
+    echo "$OLD_FWD" > /proc/sys/net/ipv4/ip_forward 2>/dev/null
+    log "done"
+  }
+  trap cleanup EXIT
+  trap 'exit 130' INT TERM
+  trap 'exec >/dev/null 2>&1; exit 141' PIPE
+
+  log "creating cgroup"
+  echo "+cpu +memory +pids" > "$CGROOT/cgroup.subtree_control" || die "cannot enable controllers"
+  mkdir "$CG" || die "cannot create cgroup"
+  echo $MEM > "$CG/memory.max"
+  echo 0 > "$CG/memory.swap.max"
+  echo "$CPU" > "$CG/cpu.max"
+  echo $PIDS > "$CG/pids.max"
+
+  log "creating network"
+  ip netns add "$NS" || die "cannot create network namespace"
+  ip link add "$VH" type veth peer name "$VJ" || die "cannot create veth pair"
+  ip link set "$VJ" netns "$NS"
+  ip addr add $NET.1/24 dev "$VH"
+  ip link set "$VH" up
+  ip netns exec "$NS" ip addr add $NET.2/24 dev "$VJ"
+  ip netns exec "$NS" ip link set "$VJ" up
+  ip netns exec "$NS" ip link set lo up
+  ip netns exec "$NS" ip route add default via $NET.1
+  echo 1 > /proc/sys/net/ipv4/ip_forward
+  iptables -t nat -A POSTROUTING -s $NET.0/24 ! -o "$VH" -j MASQUERADE
+  iptables -A FORWARD -i "$VH" -j ACCEPT
+  iptables -A FORWARD -o "$VH" -m state --state ESTABLISHED,RELATED -j ACCEPT
+
+  mkdir -p "$RUNDIR"
+  {
+    echo "command=$*"
+    echo "hostname=$HOSTN"
+    echo "started=$(date +%s)"
+    echo "ip=$NET.2"
+  } > "$RUNDIR/$ID.info"
+  chmod 755 "$RUNDIR"; chmod 644 "$RUNDIR/$ID.info"
+  find "$RUNDIR" -maxdepth 1 -name '*.done' -mmin +10 -delete 2>/dev/null
+
+  log "starting jail: $*   (mem=$((MEM/1048576))MB cpu=${CPUPCT}% pids=$PIDS host=$HOSTN ip=$NET.2)"
+  bash -c '
+  cg=$1; ns=$2; root=$3; host=$4; pf=$5; shift 5
+  echo $$ > "$pf"; echo $$ > "$cg/cgroup.procs"
+  exec ip netns exec "$ns" unshare --pid --mount --uts --ipc --fork \
+    --mount-proc="$root/proc" chroot "$root" /bin/sh -c "hostname \"\$1\"; shift; exec \"\$@\"" _ "$host" "$@"
+  ' _ "$CG" "$NS" "$ROOTFS" "$HOSTN" "$RUNDIR/$ID.pid" "$@"
+  local RC=$?
+  log "jail exited with code $RC"
+  exit $RC
+}
+
+info_get() { grep "^$2=" "$RUNDIR/$1.info" 2>/dev/null | head -1 | cut -d= -f2-; }
+num() { local v; v=$(cat "$1" 2>/dev/null); case "$v" in ''|*[!0-9]*) echo 0;; *) echo "$v";; esac; }
+kv() { local v; v=$(awk -v k="$2" '$1==k{print $2}' "$1" 2>/dev/null); case "$v" in ''|*[!0-9]*) echo 0;; *) echo "$v";; esac; }
+live_ids() {
+  local f id
+  for f in "$RUNDIR"/*.info; do
+    [ -e "$f" ] || continue
+    id=$(basename "$f" .info)
+    [ -d "$CGROOT/microjail-$id" ] && echo "$id"
+  done
+}
+jesc() {
+  local s
+  s=$(printf '%s' "$1" | tr -d '\000-\037')
+  s=${s//\\/\\\\}
+  s=${s//\"/\\\"}
+  printf '%s' "$s"
+}
+
+iso_utc() { date -u -d "@${1:-0}" +%Y-%m-%dT%H:%M:%SZ 2>/dev/null; }
+KEEP_FINISHED="${MJ_KEEP:-120}"
+done_get() { grep "^$2=" "$RUNDIR/$1.done" 2>/dev/null | head -1 | cut -d= -f2-; }
+done_num() { local v; v=$(done_get "$1" "$2"); case "$v" in ''|*[!0-9]*) echo 0;; *) echo "$v";; esac; }
+
+snapshot_finished() {
+  local id=$1 cg="$CGROOT/microjail-$1" f="$RUNDIR/$1.done" cm quota period lcpu
+  [ -d "$cg" ] && [ -f "$RUNDIR/$id.info" ] || return 0
+  cm=$(cat "$cg/cpu.max" 2>/dev/null); quota=${cm%% *}; period=${cm##* }
+  if is_number "$quota" && is_number "$period" && [ "$period" -gt 0 ]; then lcpu=$((quota*100/period)); else lcpu=100; fi
+  {
+    echo "command=$(info_get "$id" command)"
+    echo "hostname=$(info_get "$id" hostname)"
+    echo "started=$(info_get "$id" started)"
+    echo "ended=$(date +%s)"
+    echo "ip=$(info_get "$id" ip)"
+    echo "pid=$(num "$RUNDIR/$id.pid")"
+    echo "l_mem=$(num "$cg/memory.max")"
+    echo "l_cpu=$lcpu"
+    echo "l_pids=$(num "$cg/pids.max")"
+    echo "peak=$(num "$cg/memory.peak")"
+    echo "oom=$(kv "$cg/memory.events" oom_kill)"
+    echo "thr=$(kv "$cg/cpu.stat" nr_throttled)"
+    echo "thrus=$(kv "$cg/cpu.stat" throttled_usec)"
+    echo "pidmax=$(kv "$cg/pids.events" max)"
+  } > "$f" 2>/dev/null && chmod 644 "$f"
+  return 0
+}
+
+finished_ids() {
+  local f id now ended
+  now=$(date +%s)
+  for f in "$RUNDIR"/*.done; do
+    [ -e "$f" ] || continue
+    id=$(basename "$f" .done)
+    [ -d "$CGROOT/microjail-$id" ] && continue
+    ended=$(done_num "$id" ended)
+    [ $((now - ended)) -le "$KEEP_FINISHED" ] && echo "$id"
+  done
+  return 0
+}
+
+print_finished() {
+  local id=$1 st=exited s e peak
+  s=$(done_num "$id" started); e=$(done_num "$id" ended); peak=$(done_num "$id" peak)
+  [ "$(done_num "$id" oom)" -gt 0 ] && st=killed
+  printf '\n    {\n      "id": "%s", "command": "%s", "hostname": "%s", "status": "%s",\n' "$id" "$(jesc "$(done_get "$id" command)")" "$(jesc "$(done_get "$id" hostname)")" "$st"
+  printf '      "started_at": "%s", "uptime_sec": %s, "host_pid": %s, "ip": "%s",\n' "$(iso_utc "$s")" "$((e-s))" "$(done_num "$id" pid)" "$(jesc "$(done_get "$id" ip)")"
+  printf '      "limits": { "memory_bytes": %s, "cpu_percent": %s, "pids": %s },\n' "$(done_num "$id" l_mem)" "$(done_num "$id" l_cpu)" "$(done_num "$id" l_pids)"
+  printf '      "usage": { "memory_bytes": %s, "memory_peak_bytes": %s, "cpu_percent": 0.0, "pids": 0 },\n' "$peak" "$peak"
+  printf '      "events": { "oom_kill": %s, "cpu_nr_throttled": %s, "cpu_throttled_usec": %s, "pids_max_hits": %s }\n    }' "$(done_num "$id" oom)" "$(done_num "$id" thr)" "$(done_num "$id" thrus)" "$(done_num "$id" pidmax)"
+}
+
+collect() {
+  local id=$1 cg="$CGROOT/microjail-$1" cm quota period u1 u2 t1 t2
+  C_CMD=$(info_get "$id" command); C_HOST=$(info_get "$id" hostname)
+  C_START=$(info_get "$id" started); C_IP=$(info_get "$id" ip)
+  C_START=${C_START:-0}
+  C_UPTIME=$(( $(date +%s) - C_START ))
+  C_PID=$(head -1 "$cg/cgroup.procs" 2>/dev/null); C_PID=${C_PID:-0}
+  L_MEM=$(num "$cg/memory.max")
+  cm=$(cat "$cg/cpu.max" 2>/dev/null); quota=${cm%% *}; period=${cm##* }
+  if is_number "$quota" && is_number "$period" && [ "$period" -gt 0 ]; then L_CPU=$((quota*100/period)); else L_CPU=100; fi
+  L_PIDS=$(num "$cg/pids.max")
+  U_MEM=$(num "$cg/memory.current"); U_PEAK=$(num "$cg/memory.peak"); U_PIDS=$(num "$cg/pids.current")
+  E_OOM=$(kv "$cg/memory.events" oom_kill)
+  E_THR=$(kv "$cg/cpu.stat" nr_throttled); E_THRUS=$(kv "$cg/cpu.stat" throttled_usec)
+  E_PIDMAX=$(kv "$cg/pids.events" max)
+  u1=$(kv "$cg/cpu.stat" usage_usec); t1=$(date +%s%N)
+  sleep 0.4
+  u2=$(kv "$cg/cpu.stat" usage_usec); t2=$(date +%s%N)
+  local el=$(( (t2-t1)/1000 )); [ "$el" -gt 0 ] || el=1
+  local p10=$(( (u2-u1)*1000/el ))
+  U_CPU="$((p10/10)).$((p10%10))"
+}
+
+render_table() {
+  local ids id n=0
+  ids=$(live_ids)
+  printf '%-8s %-18s %-12s %-8s %-9s %s\n' ID MEMORY CPU PIDS OOM_KILL COMMAND
+  for id in $ids; do
+    collect "$id"; n=$((n+1))
+    printf '%-8s %-18s %-12s %-8s %-9s %s\n' "$id" \
+      "$((U_MEM/1048576))/$((L_MEM/1048576)) MB" "$U_CPU/${L_CPU}%" "$U_PIDS/$L_PIDS" "$E_OOM" "$C_CMD"
+  done
+  [ $n -gt 0 ] || echo "no jails running"
+}
+
+render_json() {
+  local ids id first=1 tests="[]"
+  ids=$(live_ids)
+  [ -f "$RUNDIR/tests.json" ] && tests=$(cat "$RUNDIR/tests.json")
+  printf '{\n  "schema_version": 1,\n  "generated_at": "%s",\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+  printf '  "host": { "hostname": "%s", "kernel": "%s", "cgroup": "v2" },\n  "jails": [' "$(jesc "$(hostname)")" "$(jesc "$(uname -r)")"
+  for id in $ids; do
+    collect "$id"
+    [ $first -eq 1 ] || printf ','
+    first=0
+    printf '\n    {\n      "id": "%s", "command": "%s", "hostname": "%s", "status": "running",\n' "$id" "$(jesc "$C_CMD")" "$(jesc "$C_HOST")"
+    printf '      "started_at": "%s", "uptime_sec": %s, "host_pid": %s, "ip": "%s",\n' "$(iso_utc "$C_START")" "$C_UPTIME" "$C_PID" "$(jesc "$C_IP")"
+    printf '      "limits": { "memory_bytes": %s, "cpu_percent": %s, "pids": %s },\n' "$L_MEM" "$L_CPU" "$L_PIDS"
+    printf '      "usage": { "memory_bytes": %s, "memory_peak_bytes": %s, "cpu_percent": %s, "pids": %s },\n' "$U_MEM" "$U_PEAK" "$U_CPU" "$U_PIDS"
+    printf '      "events": { "oom_kill": %s, "cpu_nr_throttled": %s, "cpu_throttled_usec": %s, "pids_max_hits": %s }\n    }' "$E_OOM" "$E_THR" "$E_THRUS" "$E_PIDMAX"
+  done
+  local fid
+  for fid in $(finished_ids); do
+    [ $first -eq 1 ] || printf ','
+    first=0
+    print_finished "$fid"
+  done
+  printf '\n  ],\n  "tests": %s\n}\n' "$tests"
+}
+
+cmd_list() {
+  local id n=0
+  printf '%-8s %-9s %-10s %-9s %-14s %s\n' ID STATUS UPTIME HOST_PID IP COMMAND
+  for id in $(live_ids); do
+    n=$((n+1))
+    local up=$(( $(date +%s) - $(info_get "$id" started) ))
+    printf '%-8s %-9s %-10s %-9s %-14s %s\n' "$id" running "${up}s" \
+      "$(head -1 "$CGROOT/microjail-$id/cgroup.procs" 2>/dev/null)" "$(info_get "$id" ip)" "$(info_get "$id" command)"
+  done
+  [ $n -gt 0 ] || echo "no jails running"
+}
+
+cmd_stats() {
+  local json=0 watch=0 out="" tmp
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --json)  json=1; shift;;
+      --watch) watch=1; shift;;
+      --out)   [ -n "${2:-}" ] || die "--out needs a file name"; out=$2; json=1; shift 2;;
+      *)       die "unknown stats option: $1";;
+    esac
+  done
+  while true; do
+    if [ $json -eq 1 ]; then
+      if [ -n "$out" ]; then
+        tmp="$out.tmp.$$"
+        render_json > "$tmp" && chmod 644 "$tmp" && mv "$tmp" "$out"
+      else
+        render_json
+      fi
+    else
+      [ $watch -eq 1 ] && clear
+      render_table
+    fi
+    [ $watch -eq 1 ] || break
+    sleep 1
+  done
+}
+
+cmd_clean() {
+  need_root clean
+  local d id ns l n=0
+  for d in "$CGROOT"/microjail-*; do
+    [ -d "$d" ] || continue
+    id=${d##*microjail-}
+    if [ -n "$(cat "$d/cgroup.procs" 2>/dev/null)" ]; then log "skipping $id (still running)"; continue; fi
+    teardown "$id"; n=$((n+1))
+  done
+  for ns in $(ip netns list 2>/dev/null | awk '{print $1}' | grep '^mj-'); do
+    id=${ns#mj-}
+    [ -d "$CGROOT/microjail-$id" ] && continue
+    teardown "$id"; n=$((n+1))
+  done
+  for l in $(ip -o link show 2>/dev/null | awk -F': ' '{print $2}' | cut -d@ -f1 | grep '^vh[0-9]'); do
+    id=${l#vh}
+    [ -d "$CGROOT/microjail-$id" ] && continue
+    teardown "$id"; n=$((n+1))
+  done
+  for l in "$RUNDIR"/*.info; do
+    [ -e "$l" ] || continue
+    id=$(basename "$l" .info)
+    [ -d "$CGROOT/microjail-$id" ] || rm -f "$l"
+  done
+  rm -f "$RUNDIR"/*.done 2>/dev/null
+  for l in "$RUNDIR"/*.pid; do
+    [ -e "$l" ] || continue
+    id=$(basename "$l" .pid)
+    [ -d "$CGROOT/microjail-$id" ] || rm -f "$l"
+  done
+  echo "cleaned $n leftover item(s)"
+}
+
+case "${1:-help}" in
+  run)            shift; cmd_run "$@";;
+  list)           shift; cmd_list;;
+  stats)          shift; cmd_stats "$@";;
+  clean)          shift; cmd_clean;;
+  help|-h|--help) usage;;
+  *)              die "unknown command: $1 (try: ./microjail help)";;
+esac

@@ -1,0 +1,60 @@
+{
+  "schema_version": 2,
+  "generated_at": "2026-11-27T12:00:00Z",
+  "host": {
+    "hostname": "kali"
+  },
+  "jails": [
+    {
+      "id": "mj-ee01",
+      "command": "/bin/sh",
+      "status": "zombie",
+      "limits": {
+        "memory_bytes": 268435456,
+        "cpu_percent": 50,
+        "pids": 64
+      },
+      "usage": {
+        "memory_bytes": 295279001,
+        "memory_peak_bytes": 295279001,
+        "cpu_percent": 112.5,
+        "pids": 70
+      },
+      "events": {
+        "oom_kill": 0
+      }
+    },
+    {
+      "id": "mj-ee02",
+      "command": null,
+      "hostname": "",
+      "status": "running",
+      "uptime_sec": -5,
+      "host_pid": null,
+      "ip": null,
+      "limits": {
+        "memory_bytes": 0,
+        "cpu_percent": 0,
+        "pids": 0
+      },
+      "usage": {
+        "memory_bytes": "12345",
+        "cpu_percent": null
+      },
+      "events": {}
+    },
+    {
+      "id": "mj-ee03",
+      "status": "running"
+    }
+  ],
+  "tests": [
+    {
+      "name": "Unknown result value",
+      "result": "SKIPPED"
+    },
+    {
+      "result": "PASS"
+    }
+  ]
+}

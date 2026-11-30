@@ -1,0 +1,4 @@
+rootfs/
+*.bak
+ui/state.json
+ui/state.json.tmp*

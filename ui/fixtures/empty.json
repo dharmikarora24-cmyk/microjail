@@ -1,0 +1,44 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-27T12:00:00Z",
+  "host": {
+    "hostname": "kali",
+    "kernel": "6.19.0-kali1-amd64",
+    "cgroup": "v2"
+  },
+  "jails": [],
+  "tests": [
+    {
+      "name": "PID namespace: jail sees itself as PID 1",
+      "result": "PASS"
+    },
+    {
+      "name": "chroot: host files are not visible",
+      "result": "PASS"
+    },
+    {
+      "name": "UTS namespace: jail has its own hostname",
+      "result": "PASS"
+    },
+    {
+      "name": "Memory limit: kernel OOM-kills at 256 MB",
+      "result": "PASS"
+    },
+    {
+      "name": "CPU limit: throttled at 50% of one core",
+      "result": "PENDING"
+    },
+    {
+      "name": "PID limit: new processes blocked at 64",
+      "result": "PENDING"
+    },
+    {
+      "name": "Network: veth + NAT reaches the outside",
+      "result": "PENDING"
+    },
+    {
+      "name": "Cleanup: cgroup, veth and mounts removed",
+      "result": "PENDING"
+    }
+  ]
+}

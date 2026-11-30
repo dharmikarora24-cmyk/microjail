@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Security: only files from this server may load or run. No inline scripts, no CDNs, no outside requests. -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self' blob:; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'self'">
+  <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="dark light">
+  <title>MicroJail monitor</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="fonts/ibm-plex-sans-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/tokens.css">
+  <link rel="stylesheet" href="css/app.css">
+  <script type="module" src="js/main.js"></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div id="app">
+    <main id="main" tabindex="-1">
+      <!-- Shown until the app starts. If JavaScript can't load (for example the page was
+           opened by double-clicking index.html), this stays visible and explains why. -->
+      <div id="boot" class="boot">
+        <p class="boot-loading">Loading the MicroJail monitor…</p>
+        <div class="boot-help">
+          <h1>The monitor can’t start from a file</h1>
+          <p>This page was opened directly from disk (the address starts with <code>file://</code>). Browsers block the scripts it needs when a page is opened that way.</p>
+          <ol>
+            <li>Open a terminal in the <code>microjail-ui</code> folder.</li>
+            <li>Run <code>./serve.sh</code> (or <code>python3 serve.py</code> on any system).</li>
+            <li>Open <code>http://127.0.0.1:8000</code> in your browser.</li>
+          </ol>
+        </div>
+      </div>
+    </main>
+  </div>
+  <div id="live" class="sr-only" aria-live="polite"></div>
+  <noscript><p>The MicroJail monitor needs JavaScript.</p></noscript>
+</body>
+</html>

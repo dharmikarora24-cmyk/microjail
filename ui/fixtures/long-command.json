@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-27T12:00:00Z",
+  "host": {
+    "hostname": "kali",
+    "kernel": "6.19.0-kali1-amd64",
+    "cgroup": "v2"
+  },
+  "jails": [
+    {
+      "id": "mj-77ab",
+      "command": "/usr/bin/python3 /opt/workloads/very_long_named_benchmark_script.py --iterations 100000 --output /tmp/results/benchmark_output_with_a_really_long_filename.csv --verbose --seed 42",
+      "hostname": "a-really-long-jail-hostname-for-layout-testing",
+      "status": "running",
+      "started_at": "2026-11-26T12:00:01Z",
+      "uptime_sec": 86399,
+      "host_pid": 4194303,
+      "ip": "10.200.100.200",
+      "limits": {
+        "memory_bytes": 268435456,
+        "cpu_percent": 50,
+        "pids": 64
+      },
+      "usage": {
+        "memory_bytes": 134217728,
+        "memory_peak_bytes": 147324928,
+        "cpu_percent": 25.5,
+        "pids": 12
+      },
+      "events": {
+        "oom_kill": 0,
+        "cpu_nr_throttled": 0,
+        "cpu_throttled_usec": 0,
+        "pids_max_hits": 0
+      }
+    }
+  ],
+  "tests": [
+    {
+      "name": "PID namespace: jail sees itself as PID 1",
+      "result": "PASS"
+    },
+    {
+      "name": "chroot: host files are not visible",
+      "result": "PASS"
+    },
+    {
+      "name": "UTS namespace: jail has its own hostname",
+      "result": "PASS"
+    },
+    {
+      "name": "Memory limit: kernel OOM-kills at 256 MB",
+      "result": "PASS"
+    },
+    {
+      "name": "CPU limit: throttled at 50% of one core",
+      "result": "PENDING"
+    },
+    {
+      "name": "PID limit: new processes blocked at 64",
+      "result": "PENDING"
+    },
+    {
+      "name": "Network: veth + NAT reaches the outside",
+      "result": "PENDING"
+    },
+    {
+      "name": "Cleanup: cgroup, veth and mounts removed",
+      "result": "PENDING"
+    }
+  ]
+}

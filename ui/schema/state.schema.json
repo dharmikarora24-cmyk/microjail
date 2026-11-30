@@ -1,0 +1,80 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "microjail/state.schema.json",
+  "title": "MicroJail state.json, schema version 1",
+  "description": "Written by the MicroJail engine once a second (atomically, chmod 644). Read by the UI every 2 seconds. Field names must not change.",
+  "type": "object",
+  "required": ["schema_version", "generated_at", "host", "jails", "tests"],
+  "properties": {
+    "schema_version": { "const": 1 },
+    "generated_at": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$", "description": "UTC time of this write, e.g. 2026-11-27T12:00:00Z (date -u +%Y-%m-%dT%H:%M:%SZ). Older than 5 s = stale in the UI." },
+    "host": {
+      "type": "object",
+      "required": ["hostname", "kernel", "cgroup"],
+      "properties": {
+        "hostname": { "type": "string", "description": "hostname" },
+        "kernel": { "type": "string", "description": "uname -r" },
+        "cgroup": { "type": "string", "description": "\"v2\"" }
+      }
+    },
+    "jails": {
+      "type": "array",
+      "description": "Empty array when no jails run (the engine must still write the file). Finished jails stay listed 60 s or more.",
+      "items": {
+        "type": "object",
+        "required": ["id", "command", "hostname", "status", "started_at", "uptime_sec", "host_pid", "ip", "limits", "usage", "events"],
+        "properties": {
+          "id": { "type": "string", "minLength": 1, "description": "Unique, stable for the jail's life; new run = new id" },
+          "command": { "type": "string" },
+          "hostname": { "type": "string", "description": "UTS hostname inside the jail" },
+          "status": { "enum": ["running", "exited", "killed"], "description": "alive = running; gone and oom_kill > 0 = killed; otherwise exited" },
+          "started_at": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?Z$" },
+          "uptime_sec": { "type": "integer", "minimum": 0 },
+          "host_pid": { "type": "integer", "minimum": 0 },
+          "ip": { "type": "string", "description": "jail end of the veth pair, \"\" if networking is off" },
+          "limits": {
+            "type": "object",
+            "required": ["memory_bytes", "cpu_percent", "pids"],
+            "properties": {
+              "memory_bytes": { "type": "number", "minimum": 0, "description": "memory.max in bytes (\"max\" -> 0). 268435456 = 256 MB" },
+              "cpu_percent": { "type": "number", "minimum": 0, "description": "cpu.max quota*100/period, percent of one core" },
+              "pids": { "type": "integer", "minimum": 0, "description": "pids.max" }
+            }
+          },
+          "usage": {
+            "type": "object",
+            "required": ["memory_bytes", "memory_peak_bytes", "cpu_percent", "pids"],
+            "properties": {
+              "memory_bytes": { "type": "number", "minimum": 0, "description": "memory.current" },
+              "memory_peak_bytes": { "type": "number", "minimum": 0, "description": "memory.peak (never below memory_bytes)" },
+              "cpu_percent": { "type": "number", "minimum": 0, "description": "delta usage_usec / delta wall-clock usec * 100 between two writes" },
+              "pids": { "type": "integer", "minimum": 0, "description": "pids.current" }
+            }
+          },
+          "events": {
+            "type": "object",
+            "required": ["oom_kill", "cpu_nr_throttled", "cpu_throttled_usec", "pids_max_hits"],
+            "description": "Cumulative counters: they only go up for a jail's life",
+            "properties": {
+              "oom_kill": { "type": "integer", "minimum": 0, "description": "memory.events: oom_kill" },
+              "cpu_nr_throttled": { "type": "integer", "minimum": 0, "description": "cpu.stat: nr_throttled" },
+              "cpu_throttled_usec": { "type": "number", "minimum": 0, "description": "cpu.stat: throttled_usec" },
+              "pids_max_hits": { "type": "integer", "minimum": 0, "description": "pids.events: max" }
+            }
+          }
+        }
+      }
+    },
+    "tests": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "result"],
+        "properties": {
+          "name": { "type": "string", "minLength": 1 },
+          "result": { "enum": ["PASS", "FAIL", "PENDING"] }
+        }
+      }
+    }
+  }
+}

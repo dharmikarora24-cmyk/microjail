@@ -1,0 +1,72 @@
+{
+  "schema_version": 1,
+  "generated_at": "2026-11-27T12:00:00Z",
+  "host": {
+    "hostname": "kali",
+    "kernel": "6.19.0-kali1-amd64",
+    "cgroup": "v2"
+  },
+  "jails": [
+    {
+      "id": "mj-71aa",
+      "command": "/bin/sh -c 'echo \"<b>hi</b>\" > /tmp/out'",
+      "hostname": "oneshot",
+      "status": "exited",
+      "started_at": "2026-11-27T11:59:59Z",
+      "uptime_sec": 1,
+      "host_pid": 39650,
+      "ip": "10.200.1.6",
+      "limits": {
+        "memory_bytes": 268435456,
+        "cpu_percent": 50,
+        "pids": 64
+      },
+      "usage": {
+        "memory_bytes": 0,
+        "memory_peak_bytes": 1258291,
+        "cpu_percent": 0.0,
+        "pids": 0
+      },
+      "events": {
+        "oom_kill": 0,
+        "cpu_nr_throttled": 0,
+        "cpu_throttled_usec": 0,
+        "pids_max_hits": 0
+      }
+    }
+  ],
+  "tests": [
+    {
+      "name": "PID namespace: jail sees itself as PID 1",
+      "result": "PASS"
+    },
+    {
+      "name": "chroot: host files are not visible",
+      "result": "PASS"
+    },
+    {
+      "name": "UTS namespace: jail has its own hostname",
+      "result": "PASS"
+    },
+    {
+      "name": "Memory limit: kernel OOM-kills at 256 MB",
+      "result": "PASS"
+    },
+    {
+      "name": "CPU limit: throttled at 50% of one core",
+      "result": "PENDING"
+    },
+    {
+      "name": "PID limit: new processes blocked at 64",
+      "result": "PENDING"
+    },
+    {
+      "name": "Network: veth + NAT reaches the outside",
+      "result": "PENDING"
+    },
+    {
+      "name": "Cleanup: cgroup, veth and mounts removed",
+      "result": "PENDING"
+    }
+  ]
+}
